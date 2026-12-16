@@ -1,0 +1,5 @@
+CAT
+SUN
+MOON
+DOG
+BOAT
