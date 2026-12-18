@@ -5,4 +5,5 @@ __pycache__/
 .vscode/
 results/*.mp4
 data/samples/
-
+data/snapshots/snap_*.png
+results/performance.json
