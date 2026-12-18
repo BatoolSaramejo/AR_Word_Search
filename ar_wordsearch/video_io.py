@@ -1,4 +1,5 @@
 """Owner: member 1. One interface for camera, video file, and image folder."""
+import sys
 from pathlib import Path
 
 import cv2
@@ -28,13 +29,27 @@ class VideoSource:
             return
 
         is_camera = source.isdigit()
-        self._capture = cv2.VideoCapture(int(source) if is_camera else source)
+        if is_camera:
+            self._capture = self._open_camera(int(source))
+        else:
+            self._capture = cv2.VideoCapture(source)
         if not self._capture.isOpened():
             self._capture.release()
             raise IOError(f"Cannot open video source: {source}")
         if is_camera:
+            # MJPG first: raw formats are often limited to ~7-10 FPS at 720p
+            self._capture.set(cv2.CAP_PROP_FOURCC, cv2.VideoWriter_fourcc(*"MJPG"))
             self._capture.set(cv2.CAP_PROP_FRAME_WIDTH, CAMERA_SIZE[0])
             self._capture.set(cv2.CAP_PROP_FRAME_HEIGHT, CAMERA_SIZE[1])
+
+    @staticmethod
+    def _open_camera(index):
+        if sys.platform == "win32":      # DirectShow gives better control on Windows
+            capture = cv2.VideoCapture(index, cv2.CAP_DSHOW)
+            if capture.isOpened():
+                return capture
+            capture.release()
+        return cv2.VideoCapture(index)
 
     def read(self):
         """Return the next Frame, or None when the source ends."""
