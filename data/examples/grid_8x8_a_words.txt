@@ -1,0 +1,7 @@
+moon
+sun
+cat
+boat
+level
+dog
+bird

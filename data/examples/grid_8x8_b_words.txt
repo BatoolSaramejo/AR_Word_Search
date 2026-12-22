@@ -1,0 +1,7 @@
+cloud
+lamp
+tree
+fish
+stone
+river
+wind
