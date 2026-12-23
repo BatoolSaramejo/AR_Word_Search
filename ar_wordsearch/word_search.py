@@ -1,13 +1,13 @@
 """Owner: member 1. Word search in 8 directions on a board of CellReading.
 
 FOUND     = exact match on the top-1 letters.
-UNCERTAIN = match only after replacing a few LOW-confidence cells by their
+UNCERTAIN = match only after replacing a few AMBIGUOUS cells by their
             2nd/3rd candidate. Never used for a word that is not really there.
 """
 from .contracts import Status, WordMatch
 
 MAX_SUBSTITUTIONS = 2     # cells that may be replaced by a lower candidate
-LOW_CONFIDENCE = 0.6      # only cells whose top-1 score is below this may be replaced
+CANDIDATE_GAP = 0.02      # a 2nd/3rd candidate may be used only if it is this close to the top-1
 
 DIRECTIONS = [(0, 1), (0, -1), (1, 0), (-1, 0), (1, 1), (-1, -1), (1, -1), (-1, 1)]
 DIRECTION_NAMES = {(0, 1): "right", (0, -1): "left", (1, 0): "down", (-1, 0): "up",
@@ -51,7 +51,8 @@ def find_tolerant(board, word, max_subs):
     """Occurrences using candidates. Returns [(cells, direction, subs, score)], best first.
 
     A cell matches if its top-1 letter is the word letter (no cost), or if the word
-    letter is its 2nd/3rd candidate AND the cell's top-1 confidence is low (1 cost).
+    letter is its 2nd/3rd candidate AND that score is almost equal to the top-1 score
+    (1 cost). The gap is used because a wrong reading often has a high score too.
     """
     rows, cols = len(board), len(board[0])
     found, seen = [], set()
@@ -68,7 +69,7 @@ def find_tolerant(board, word, max_subs):
                     scores = dict(cell.candidates)
                     if cell.letter == ch:
                         total += cell.confidence
-                    elif ch in scores and cell.confidence < LOW_CONFIDENCE:
+                    elif ch in scores and cell.confidence - scores[ch] <= CANDIDATE_GAP + 1e-9:
                         subs += 1
                         total += scores[ch]
                     else:
@@ -89,7 +90,7 @@ def search(board, words, tolerance=MAX_SUBSTITUTIONS):
 
     Exact search first. Only if it fails, tolerant search with at most
     min(tolerance, (len(word) - 1) // 2) replaced cells: more than half of a
-    word must always be read confidently, so wrong words are not "found".
+    word must always be read as the top-1 letter, so wrong words are not "found".
     """
     letters = board_letters(board)
     results = []
