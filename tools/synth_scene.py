@@ -33,7 +33,7 @@ def blend_pose(a, b, t):
 
 class Scene:
     def __init__(self, sheet_path, frame_size=FRAME_SIZE, seed=0):
-        self.page = cv2.imread(str(sheet_path))
+        self.page = cv2.imdecode(np.fromfile(str(sheet_path), np.uint8), cv2.IMREAD_COLOR)       
         if self.page is None:
             raise FileNotFoundError(sheet_path)
         self.w, self.h = frame_size
