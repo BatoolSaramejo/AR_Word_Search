@@ -1,0 +1,43 @@
+{
+  "clean": {
+    "cells": 740,
+    "correct": 739,
+    "unread": 1,
+    "accuracy": 0.9986
+  },
+  "motion_blur": {
+    "cells": 740,
+    "correct": 733,
+    "unread": 0,
+    "accuracy": 0.9905
+  },
+  "low_res": {
+    "cells": 740,
+    "correct": 740,
+    "unread": 0,
+    "accuracy": 1.0
+  },
+  "noise": {
+    "cells": 740,
+    "correct": 740,
+    "unread": 0,
+    "accuracy": 1.0
+  },
+  "top_errors": [
+    {
+      "true": "M",
+      "read_as": "N",
+      "count": 3
+    },
+    {
+      "true": "J",
+      "read_as": "I",
+      "count": 3
+    },
+    {
+      "true": "T",
+      "read_as": "I",
+      "count": 1
+    }
+  ]
+}

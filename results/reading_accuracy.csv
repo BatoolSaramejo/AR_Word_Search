@@ -1,0 +1,17 @@
+degradation,filter,correct,cells,accuracy,filter_ms
+clean,none,640,640,1.0,0.0
+clean,gaussian,640,640,1.0,0.42
+clean,median,639,640,0.9984,0.81
+clean,bilateral,640,640,1.0,7.92
+gaussian_noise_s40,none,640,640,1.0,0.0
+gaussian_noise_s40,gaussian,640,640,1.0,0.66
+gaussian_noise_s40,median,636,640,0.9938,0.83
+gaussian_noise_s40,bilateral,640,640,1.0,7.68
+salt_pepper_5pct,none,639,640,0.9984,0.0
+salt_pepper_5pct,gaussian,638,640,0.9969,0.73
+salt_pepper_5pct,median,636,640,0.9938,0.81
+salt_pepper_5pct,bilateral,640,640,1.0,9.3
+motion_blur_11px,none,597,640,0.9328,0.0
+motion_blur_11px,gaussian,607,640,0.9484,0.46
+motion_blur_11px,median,604,640,0.9437,0.83
+motion_blur_11px,bilateral,595,640,0.9297,7.94

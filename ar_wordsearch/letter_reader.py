@@ -1,7 +1,9 @@
+from functools import lru_cache
+
 import cv2
 import numpy as np
 
-from contracts import CELL_SIZE, CellReading
+from .contracts import CELL_SIZE, CellReading
 
 
 def preprocess_cell(cell):
@@ -108,6 +110,31 @@ def normalize_character(character):
 
 
 
+def _from_canvas(canvas):
+    """Binarize a drawn glyph, crop it and normalize it like a real letter."""
+    _, canvas = cv2.threshold(canvas, 100, 255, cv2.THRESH_BINARY)
+    x, y, width, height = cv2.boundingRect(cv2.findNonZero(canvas))
+    return normalize_character(canvas[y:y + height, x:x + width])
+
+
+def drawn_templates():
+    """Extra shapes for sans-serif sheets: the Hershey J and C differ a lot from them."""
+    extra = {"J": [], "C": []}
+    for thickness in (9, 12, 15):
+        for hook in (14, 20, 28):                    # J: stem + small hook below
+            canvas = np.zeros((160, 160), dtype=np.uint8)
+            cv2.line(canvas, (90, 25), (90, 130 - hook), 255, thickness)
+            cv2.ellipse(canvas, (90 - hook, 130 - hook), (hook, hook), 0, 0, 100,
+                        255, thickness)
+            extra["J"].append(_from_canvas(canvas))
+        for gap in (65, 75):                     # C: open round arc
+            canvas = np.zeros((160, 160), dtype=np.uint8)
+            cv2.ellipse(canvas, (80, 80), (48, 55), 0, gap, 360 - gap, 255, thickness)
+            extra["C"].append(_from_canvas(canvas))
+    return extra
+
+
+@lru_cache(maxsize=1)
 def generate_templates():
     fonts = [
         cv2.FONT_HERSHEY_SIMPLEX,
@@ -175,6 +202,9 @@ def generate_templates():
                 normalized = normalize_character(character)
 
                 templates[char].append(normalized)
+
+    for char, shapes in drawn_templates().items():
+        templates[char].extend(shapes)
 
     return templates
 
@@ -304,7 +334,7 @@ def extract_character(binary):
 
     ink_ratio = np.count_nonzero(binary) / (height * width)
 
-    if ink_ratio < 0.02 or ink_ratio > 0.55:
+    if ink_ratio < 0.012 or ink_ratio > 0.55:
         return None
 
     num_labels, labels, stats, centroids = (

@@ -72,15 +72,19 @@ class TolerantSearchTest(unittest.TestCase):
     def row(self, *cells):
         return [list(cells)]
 
-    def test_low_confidence_cell_is_replaced(self):
-        board = self.row(cell("C", 0.9), cell("X", 0.4, ("A", 0.35)), cell("T", 0.9))
+    def test_ambiguous_cell_is_replaced(self):
+        board = self.row(cell("C", 0.9), cell("X", 0.4, ("A", 0.39)), cell("T", 0.9))
         m = search(board, ["CAT"])[0]
         self.assertEqual(m.status, Status.UNCERTAIN)
         self.assertEqual(m.cells, [(0, 0), (0, 1), (0, 2)])
 
-    def test_high_confidence_cell_is_never_replaced(self):
+    def test_clear_cell_is_never_replaced(self):
         board = self.row(cell("C", 0.9), cell("X", 0.95, ("A", 0.3)), cell("T", 0.9))
         self.assertEqual(search(board, ["CAT"])[0].status, Status.NOT_FOUND)
+
+    def test_high_score_but_almost_tied_cell_is_replaced(self):
+        board = self.row(cell("C", 0.9), cell("O", 0.85, ("G", 0.84)), cell("T", 0.9))
+        self.assertEqual(search(board, ["CGT"])[0].status, Status.UNCERTAIN)
 
     def test_candidate_must_be_in_the_cell(self):
         board = self.row(cell("C", 0.9), cell("X", 0.3, ("B", 0.2)), cell("T", 0.9))
@@ -88,7 +92,7 @@ class TolerantSearchTest(unittest.TestCase):
 
     def test_limit_on_replacements(self):
         def weak(wrong, right):
-            return cell(wrong, 0.4, (right, 0.35))
+            return cell(wrong, 0.4, (right, 0.39))
         word = "CAMERA"
         two = self.row(cell("C", .9), weak("X", "A"), cell("M", .9), cell("E", .9),
                        weak("Y", "R"), cell("A", .9))
