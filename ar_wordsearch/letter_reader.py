@@ -1,7 +1,7 @@
 import cv2
 import numpy as np
 
-from contracts import CELL_SIZE, CellReading
+from .contracts import CELL_SIZE, CellReading
 
 
 def preprocess_cell(cell):
