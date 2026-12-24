@@ -1,0 +1,9 @@
+{
+  "fps_median": 36.81,
+  "stages_ms": {
+    "read": 6.01,
+    "process": 3.36,
+    "render": 5.23,
+    "total": 27.16
+  }
+}
