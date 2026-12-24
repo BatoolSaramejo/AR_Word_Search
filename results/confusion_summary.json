@@ -1,9 +1,9 @@
 {
   "clean": {
     "cells": 740,
-    "correct": 739,
-    "unread": 1,
-    "accuracy": 0.9986
+    "correct": 740,
+    "unread": 0,
+    "accuracy": 1.0
   },
   "motion_blur": {
     "cells": 740,

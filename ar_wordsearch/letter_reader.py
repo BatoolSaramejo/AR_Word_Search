@@ -334,7 +334,7 @@ def extract_character(binary):
 
     ink_ratio = np.count_nonzero(binary) / (height * width)
 
-    if ink_ratio < 0.012 or ink_ratio > 0.55:
+    if ink_ratio < 0.006 or ink_ratio > 0.55:
         return None
 
     num_labels, labels, stats, centroids = (
@@ -369,7 +369,8 @@ def extract_character(binary):
             h = stats[label, cv2.CC_STAT_HEIGHT]
             area = stats[label, cv2.CC_STAT_AREA]
 
-            is_strip = min(w, h) / max(w, h) <= 0.25
+            # a frame line runs along the whole cell; a thin I or J is shorter
+            is_strip = min(w, h) / max(w, h) <= 0.25 and max(w, h) >= 0.85 * height
 
             if area >= 0.02 * height * width and not is_strip:
                 candidates.append(label)
