@@ -1,3 +1,5 @@
+import base64
+
 import cv2
 import numpy as np
 
@@ -166,6 +168,65 @@ def apply_occlusion(overlay, grid, occluded):
     return result
 
 
+# OpenCV cannot write Arabic text, so the label "(وجدت مع شك)" (found with doubt)
+# is stored as a small grayscale PNG and painted in the color of its word.
+UNCERTAIN_PNG = (
+    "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"
+    "PMAoAAAAAElFTkSuQmCC"
+)
+UNCERTAIN_MASK = cv2.imdecode(
+    np.frombuffer(base64.b64decode(UNCERTAIN_PNG), np.uint8), cv2.IMREAD_GRAYSCALE)
+
+NO_GRID_TEXT = "No grid detected"
+NO_GRID_COLOR = (0, 165, 255)
+
+
+def paint_mask(image, mask, x, y, color):
+    """Paint color through a grayscale mask whose top-left corner is (x, y)."""
+    region = image[max(0, y):y + mask.shape[0], max(0, x):x + mask.shape[1]]
+    alpha = mask[:region.shape[0], :region.shape[1], None].astype(np.float32) / 255
+    region[:] = (region * (1 - alpha) + np.float32(color) * alpha).astype(np.uint8)
+
+
 def draw_status_bar(frame, matches, state, fps):
     output = frame.copy()
 
@@ -189,7 +250,16 @@ def draw_status_bar(frame, matches, state, fps):
     header = f"STATE: {state_text}   |   FPS: {fps_text}"
 
     
+    label_h = max(1, px(18))
+    label_w = max(1, round(UNCERTAIN_MASK.shape[1] * label_h / UNCERTAIN_MASK.shape[0]))
+    mark = cv2.resize(UNCERTAIN_MASK, (label_w, label_h), interpolation=cv2.INTER_AREA)
+
     word_items = []
+
+    if state_text in ("SEARCH", "LOST"):     # there is no grid in this frame
+        (text_width, _), _ = cv2.getTextSize(NO_GRID_TEXT, font, font_scale, thickness)
+        word_items.append((NO_GRID_TEXT, NO_GRID_COLOR, False, text_width, False))
+        matches = []
 
     for index, match in enumerate(matches):
 
@@ -198,10 +268,6 @@ def draw_status_bar(frame, matches, state, fps):
         if missing:
             color = NOT_FOUND_COLOR
             label = match.word
-
-        elif match.status == Status.UNCERTAIN:
-            color = COLORS[index % len(COLORS)]
-            label = "? " + match.word
 
         else:
             color = COLORS[index % len(COLORS)]
@@ -214,7 +280,11 @@ def draw_status_bar(frame, matches, state, fps):
             thickness
         )
 
-        word_items.append((label, color, missing, text_width))
+        doubt = match.status == Status.UNCERTAIN
+        if doubt:
+            text_width += px(8) + label_w
+
+        word_items.append((label, color, missing, text_width, doubt))
 
    
     rows = []
@@ -272,7 +342,7 @@ def draw_status_bar(frame, matches, state, fps):
 
         x = px(12)
 
-        for label, color, missing, text_width in row:
+        for label, color, missing, text_width, doubt in row:
 
             cv2.putText(
                 output,
@@ -286,6 +356,9 @@ def draw_status_bar(frame, matches, state, fps):
             )
 
  
+            if doubt:
+                paint_mask(output, mark, x + text_width - label_w, y - label_h + px(3), color)
+
             if missing:
                 cv2.line(
                     output,
