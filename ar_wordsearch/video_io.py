@@ -1,4 +1,3 @@
-"""Owner: member 1. One interface for camera, video file, and image folder."""
 import sys
 from pathlib import Path
 
@@ -7,13 +6,12 @@ import numpy as np
 
 from .contracts import Frame
 
-CAMERA_SIZE = (1280, 720)   # requested (width, height)
-SMALL_WIDTH = 640           # width of the copy used for grid detection
+CAMERA_SIZE = (1280, 720)   
+SMALL_WIDTH = 640           
 IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".bmp"}
 
 
 class VideoSource:
-    """source: camera index (0 or "0"), video file, stream URL, or image folder."""
 
     def __init__(self, source, mirror=False, small_width=SMALL_WIDTH):
         self.mirror = mirror
@@ -44,14 +42,13 @@ class VideoSource:
             self._capture.release()
             raise IOError(f"Cannot open video source: {source}")
         if is_camera:
-            # MJPG first: raw formats are often limited to ~7-10 FPS at 720p
             self._capture.set(cv2.CAP_PROP_FOURCC, cv2.VideoWriter_fourcc(*"MJPG"))
             self._capture.set(cv2.CAP_PROP_FRAME_WIDTH, CAMERA_SIZE[0])
             self._capture.set(cv2.CAP_PROP_FRAME_HEIGHT, CAMERA_SIZE[1])
 
     @staticmethod
     def _open_camera(index):
-        if sys.platform == "win32":      # DirectShow gives better control on Windows
+        if sys.platform == "win32":      
             capture = cv2.VideoCapture(index, cv2.CAP_DSHOW)
             if capture.isOpened():
                 return capture
@@ -59,7 +56,6 @@ class VideoSource:
         return cv2.VideoCapture(index)
 
     def read(self):
-        """Return the next Frame, or None when the source ends."""
         image = self._next_image()
         if image is None:
             return None
@@ -76,7 +72,7 @@ class VideoSource:
         return frame
 
     def _next_image(self):
-        if self._still is not None:          # one picture: repeat it until the user quits
+        if self._still is not None:          
             return self._still.copy()
         if self._images is None:
             if self._capture is None:
@@ -85,11 +81,10 @@ class VideoSource:
             return image if ok else None
 
         for path in self._images:
-            # imdecode also works with non-English paths on Windows
             data = np.fromfile(path, np.uint8)
             image = cv2.imdecode(data, cv2.IMREAD_COLOR) if data.size else None
             if image is not None:
-                return image        # unreadable files are skipped
+                return image        
         return None
 
     def release(self):

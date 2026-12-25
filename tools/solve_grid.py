@@ -1,4 +1,3 @@
-"""Solve a typed grid: python -m tools.solve_grid data/examples/example_1_grid.txt data/examples/words.txt"""
 import sys
 
 from ar_wordsearch.contracts import CellReading

@@ -17,7 +17,6 @@ HAVE_DATA = SHEET.exists() and (EXAMPLES / "grid_8x8_a_grid.txt").exists()
 
 
 def fake_reader(warp, rows, cols):
-    """Instant 'reader' that always sees the letter A. Enough to test the state machine."""
     return [[CellReading([("A", 0.9), ("B", 0.05)]) for _ in range(cols)] for _ in range(rows)]
 
 
@@ -114,7 +113,7 @@ class StateMachineTests(unittest.TestCase):
         self.assertEqual(grid.warp.shape, (8 * 64, 8 * 64, 3))
         self.assertEqual(track.occluded.shape, (8, 8))
         self.assertEqual([m.word for m in matches], self.words)
-        self.assertTrue(all(m.status is Status.NOT_FOUND for m in matches))   # all-A board
+        self.assertTrue(all(m.status is Status.NOT_FOUND for m in matches))   
 
     def test_full_detection_is_rare_on_a_still_sheet(self):
         pipe = self.pipe()
@@ -125,8 +124,8 @@ class StateMachineTests(unittest.TestCase):
     def test_search_runs_again_only_when_letters_change(self):
         pipe = self.pipe()
         feed(pipe, self.scene, A, 80)
-        self.assertEqual(pipe.votes.passes, 3)             # three passes voted together
-        self.assertEqual(pipe.stats["searches"], 1)        # ...but the same letters: one search
+        self.assertEqual(pipe.votes.passes, 3)             
+        self.assertEqual(pipe.stats["searches"], 1)        
 
     def test_covering_cells_does_not_lose_the_sheet(self):
         pipe = self.pipe()
@@ -158,22 +157,20 @@ class StateMachineTests(unittest.TestCase):
 
     def test_small_cells_are_tracked_but_not_read(self):
         pipe = self.pipe()
-        out = feed(pipe, self.scene, pose(cx=520, cy=340, size=0.34), 30)  # cell about 17 px
+        out = feed(pipe, self.scene, pose(cx=520, cy=340, size=0.34), 30)  
         states = {t.state for _, t, _ in out}
-        self.assertIn(State.LOCK, states)                  # the sheet is found and followed...
-        self.assertNotIn(State.READ, states)               # ...but never read: too small
+        self.assertIn(State.LOCK, states)                  
+        self.assertNotIn(State.READ, states)               
         self.assertNotIn(State.TRACK, states)
         self.assertEqual(pipe.stats["reads"], 0)
 
 
 @unittest.skipUnless(HAVE_DATA, "test sheet missing")
 class RealReaderTests(unittest.TestCase):
-    """Slow (a few seconds each): the real letter reader on the fake camera."""
-
     @classmethod
     def setUpClass(cls):
         try:
-            from ar_wordsearch import letter_reader   # noqa: F401
+            from ar_wordsearch import letter_reader   
         except ImportError as error:
             raise unittest.SkipTest(f"letter_reader cannot be imported: {error}")
         cls.scene = Scene(SHEET)

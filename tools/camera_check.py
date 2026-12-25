@@ -1,8 +1,3 @@
-"""Real camera speed: python -m tools.camera_check --source 0 [--seconds 5]
-
-Counts how many frames are really new. A frame identical to the previous one is a
-repeated (stale) frame, so it does not count as a real frame.
-"""
 import argparse
 import time
 

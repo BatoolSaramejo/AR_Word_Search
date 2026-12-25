@@ -1,13 +1,7 @@
-"""Owner: member 1. Word search in 8 directions on a board of CellReading.
-
-FOUND     = exact match on the top-1 letters.
-UNCERTAIN = match only after replacing a few AMBIGUOUS cells by their
-            2nd/3rd candidate. Never used for a word that is not really there.
-"""
 from .contracts import Status, WordMatch
 
-MAX_SUBSTITUTIONS = 2     # cells that may be replaced by a lower candidate
-CANDIDATE_GAP = 0.02      # a 2nd/3rd candidate may be used only if it is this close to the top-1
+MAX_SUBSTITUTIONS = 2     
+CANDIDATE_GAP = 0.02      
 
 DIRECTIONS = [(0, 1), (0, -1), (1, 0), (-1, 0), (1, 1), (-1, -1), (1, -1), (-1, 1)]
 DIRECTION_NAMES = {(0, 1): "right", (0, -1): "left", (1, 0): "down", (-1, 0): "up",
@@ -16,18 +10,15 @@ DIRECTION_NAMES = {(0, 1): "right", (0, -1): "left", (1, 0): "down", (-1, 0): "u
 
 
 def load_words(path):
-    """One word per line, upper case. Empty lines are skipped."""
     with open(path, encoding="utf-8") as f:
         return [line.strip().upper() for line in f if line.strip()]
 
 
 def board_letters(board):
-    """Top-1 letter of every cell, as a list of strings."""
     return ["".join(cell.letter for cell in row) for row in board]
 
 
 def find_exact(letters, word):
-    """All occurrences of word: list of (cells, direction). No repeated cell sets."""
     rows, cols = len(letters), len(letters[0])
     found, seen = [], set()
     for r in range(rows):
@@ -48,12 +39,6 @@ def find_exact(letters, word):
 
 
 def find_tolerant(board, word, max_subs):
-    """Occurrences using candidates. Returns [(cells, direction, subs, score)], best first.
-
-    A cell matches if its top-1 letter is the word letter (no cost), or if the word
-    letter is its 2nd/3rd candidate AND that score is almost equal to the top-1 score
-    (1 cost). The gap is used because a wrong reading often has a high score too.
-    """
     rows, cols = len(board), len(board[0])
     found, seen = [], set()
     for r in range(rows):
@@ -81,17 +66,11 @@ def find_tolerant(board, word, max_subs):
                     if key not in seen:
                         seen.add(key)
                         found.append((cells, (dr, dc), subs, total / len(word)))
-    found.sort(key=lambda o: (o[2], -o[3]))     # fewest replacements, then best score
+    found.sort(key=lambda o: (o[2], -o[3]))     
     return found
 
 
 def search(board, words, tolerance=MAX_SUBSTITUTIONS):
-    """One WordMatch per word, in the same order.
-
-    Exact search first. Only if it fails, tolerant search with at most
-    min(tolerance, (len(word) - 1) // 2) replaced cells: more than half of a
-    word must always be read as the top-1 letter, so wrong words are not "found".
-    """
     letters = board_letters(board)
     results = []
     for word in words:

@@ -1,8 +1,6 @@
-"""Owner: member 5. The application: camera -> pipeline -> AR overlay.
+"""python -m ar_wordsearch --source 0 --words data/words.txt [--mirror] [--debug]
 
-    python -m ar_wordsearch --source 0 --words data/words.txt [--mirror] [--debug]
-
-Keys: q / Esc quit, space pause, r reset, d debug, s save snapshot.
+    Keys: q / Esc quit, space pause, r reset, d debug, s save snapshot.
 """
 import cv2
 
@@ -14,12 +12,11 @@ from .word_search import load_words
 
 WINDOW = "AR Word Search"
 KEY_ESC = 27
-MAX_WINDOW_WIDTH = 1000      # first window size; drag or maximize to change it
-MAX_WINDOW_HEIGHT = 650      # small enough for laptops with Windows display scaling
+MAX_WINDOW_WIDTH = 1000      
+MAX_WINDOW_HEIGHT = 650      
 
 
 def window_size(image):
-    """(width, height) that shows the whole image, same aspect ratio, never enlarged."""
     height, width = image.shape[:2]
     scale = min(1.0, MAX_WINDOW_WIDTH / width, MAX_WINDOW_HEIGHT / height)
     return round(width * scale), round(height * scale)
@@ -39,7 +36,6 @@ def run(source, words_path, mirror=False, debug=False):
 
     try:
         cv2.namedWindow(WINDOW, cv2.WINDOW_NORMAL | cv2.WINDOW_KEEPRATIO)
-        # mirroring is done by VideoSource, BEFORE any processing
         with VideoSource(source, mirror=mirror) as video:
             while True:
                 start = timer.clock()
@@ -55,7 +51,7 @@ def run(source, words_path, mirror=False, debug=False):
                                       timer.fps(), debug=debug)
 
                 cv2.imshow(WINDOW, view)
-                if not sized:       # once, so a size chosen by the user is kept
+                if not sized:      
                     cv2.resizeWindow(WINDOW, *window_size(view))
                     sized = True
                 key = cv2.waitKey(30 if paused else 1) & 0xFF

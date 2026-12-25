@@ -1,4 +1,3 @@
-"""T2: detect the black grid frame and recover its geometry."""
 import cv2
 import numpy as np
 
@@ -9,7 +8,6 @@ MIN_AREA_RATIO = 0.015
 
 
 def order_corners(points):
-    """Clockwise image-space order, starting at the upper-left-like corner."""
     pts = np.asarray(points, dtype=np.float32).reshape(4, 2)
     center = pts.mean(axis=0)
     angles = np.arctan2(pts[:, 1] - center[1], pts[:, 0] - center[0])
@@ -18,7 +16,6 @@ def order_corners(points):
 
 
 def find_candidates(image):
-    """Return convex four-corner candidates in image pixel coordinates."""
     gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
     gray = cv2.GaussianBlur(gray, (5, 5), 0)
     binary = cv2.adaptiveThreshold(gray, 255, cv2.ADAPTIVE_THRESH_GAUSSIAN_C,
@@ -45,13 +42,11 @@ def find_candidates(image):
 
 
 def perspective(corners, width, height):
-    """Homography from source corners to the continuous cell-grid extent."""
     dest = np.float32([[0, 0], [width, 0], [width, height], [0, height]])
     return cv2.getPerspectiveTransform(np.float32(corners), dest)
 
 
 def refine_corners(gray, corners):
-    """Refine full-resolution corners. Keep initial points if they move too far."""
     initial = np.asarray(corners, np.float32).reshape(4, 2)
     refined = initial.copy()
     h, w = gray.shape
@@ -67,7 +62,6 @@ def refine_corners(gray, corners):
 
 
 def letter_mask(preview):
-    """White foreground letters, excluding the frame and long cell lines."""
     gray = cv2.cvtColor(preview, cv2.COLOR_BGR2GRAY)
     ink = cv2.adaptiveThreshold(gray, 255, cv2.ADAPTIVE_THRESH_GAUSSIAN_C,
                                cv2.THRESH_BINARY_INV, 31, 7)
@@ -86,7 +80,6 @@ def letter_mask(preview):
 
 
 def projection_count(profile):
-    """Count separated ink bands and check their spacing and centering."""
     profile = np.asarray(profile, dtype=np.float32).reshape(-1)
     smooth = cv2.GaussianBlur(profile.reshape(1, -1), (5, 1), 0).ravel()
     if smooth.max() == 0:
@@ -109,7 +102,6 @@ def projection_count(profile):
 
 
 def grid_quality(preview):
-    """Return (rows, cols, score), or None for irregular/non-grid candidates."""
     ink = letter_mask(preview)
     row_result = projection_count(np.count_nonzero(ink, axis=1))
     col_result = projection_count(np.count_nonzero(ink, axis=0))
@@ -134,13 +126,11 @@ def grid_quality(preview):
 
 
 def cell_center_in_frame(grid, row, col):
-    """Map a cell center from the rectified grid into full-frame pixels."""
     point = np.float32([[grid.cell_center(row, col)]])
     return tuple(map(float, cv2.perspectiveTransform(point, grid.H_inv)[0, 0]))
 
 
 def detect_grid(frame: Frame):
-    """Frame -> GridResult, or None when no plausible letter grid is found."""
     best = None
     for corners in find_candidates(frame.small):
         H = perspective(corners, PREVIEW_SIZE, PREVIEW_SIZE)

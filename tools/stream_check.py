@@ -1,7 +1,3 @@
-"""Raw MJPEG stream speed, without OpenCV decoding.
-
-python -m tools.stream_check http://192.168.x.x:8080/video [seconds]
-"""
 import sys
 import time
 import urllib.request
@@ -12,7 +8,6 @@ JPEG_START = b"\xff\xd8"
 def measure(url, seconds=6.0):
     frames = total = 0
     tail = b""
-    # direct connection: ignore system / VPN proxy settings, like OpenCV does
     opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
     with opener.open(url, timeout=10) as stream:
         start = time.perf_counter()

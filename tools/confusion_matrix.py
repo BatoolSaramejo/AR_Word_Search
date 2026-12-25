@@ -1,10 +1,3 @@
-"""Confusion matrix of the letter reader on the labelled sheets.
-
-    python -m tools.confusion_matrix
-
-Each sheet is read clean and with three degradations. Writes results/confusion_*.csv,
-results/confusion_matrix.png and results/confusion_summary.json.
-"""
 import collections
 import csv
 import json

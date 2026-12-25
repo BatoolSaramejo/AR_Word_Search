@@ -1,11 +1,3 @@
-"""Reading accuracy on the camera snapshots; fills results/snapshots_log.csv.
-
-    python -m tools.snapshot_accuracy data/examples/grid_8x8_a_grid.txt
-
-Give the true grid of the sheet that appears in the snapshots. Only rows whose
-reading_accuracy is still empty are filled, so run it once per sheet after its
-snapshots. A snapshot with no detected grid (or a wrong size) scores 0.
-"""
 import csv
 import sys
 from pathlib import Path
@@ -23,7 +15,6 @@ FOLDER = Path("data/snapshots")
 
 
 def accuracy(image, truth):
-    """Best share of correct letters over the four rotations of the detected grid."""
     scale = min(1.0, 640 / image.shape[1])
     small = cv2.resize(image, None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA)
     grid = detect_grid(Frame(image, small, scale, 0))

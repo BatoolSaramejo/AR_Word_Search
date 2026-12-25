@@ -1,4 +1,3 @@
-"""Summary of the snapshot log: python -m tools.snapshot_report"""
 import csv
 import json
 import statistics

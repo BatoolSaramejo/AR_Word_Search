@@ -1,25 +1,4 @@
-"""Owner: member 4. The state machine that connects detector, reader, search and tracker.
 
-SEARCH --grid found--> LOCK --sheet is still and sharp--> READ --first full read--> TRACK
-   ^                                                                                  |
-   +------------------------ LOST <----- sheet lost / replaced ----------------------+
-
-* SEARCH / LOST : full grid detection on every frame (the only frames that cost a detection).
-* LOCK          : the tracker follows the sheet; we wait until it is still and sharp.
-* READ          : the letters are read on a worker thread, so the video keeps running.
-                  The sheet may be turned by 90/180/270 degrees: the rotation that finds more
-          words wins, ties go to the higher mean confidence. A cheap 4x4 sample only
-          decides which rotation is read first; we stop early once a rotation finds
-          more than half of the words, otherwise all four are read and compared.
-* TRACK         : only the tracker runs. While the sheet is still, more read passes are
-                  voted into the letter board (never from covered cells). Words are
-                  searched again ONLY when the letters of the voted board change.
-
-process(frame) returns (grid, track, matches):
-  grid    GridResult in READING orientation (rows/cols already swapped if needed), or None
-  track   TrackResult whose H_inv belongs to that grid and whose occluded mask matches it
-  matches list of WordMatch; empty until the first read is finished
-"""
 from concurrent.futures import ThreadPoolExecutor
 
 import cv2
@@ -30,7 +9,6 @@ from .grid_detector import detect_grid
 from .tracker import Tracker
 from .word_search import board_letters, search
 
-# ---- tunable numbers ----
 STABLE_FRAMES = 4         # still + sharp frames needed before reading
 LOST_FRAMES = 3           # frames the state stays LOST before it becomes SEARCH
 SAMPLE_CELLS = 4          # a SAMPLE x SAMPLE block decides which rotation is read first
@@ -51,8 +29,6 @@ KEEP_AGREEMENT = 0.8      # after a re-lock: agreeing at least this keeps the ol
 
 
 class Votes:
-    """Adds up the candidate scores of every cell over several read passes."""
-
     def __init__(self, rows, cols):
         self.rows, self.cols = rows, cols
         self.sums = [[{} for _ in range(cols)] for _ in range(rows)]
@@ -82,7 +58,6 @@ class Votes:
         return board
 
     def agreement(self, board, skip=None):
-        """Share of the cells (read in both) whose best letter is the same."""
         mine = self.board()
         same = total = 0
         for r in range(self.rows):
@@ -96,7 +71,7 @@ class Votes:
 
 
 def _default_reader(warp, rows, cols):
-    from .letter_reader import read_board       # imported late: it is slow to load
+    from .letter_reader import read_board       
     return read_board(warp, rows, cols)
 
 
@@ -106,7 +81,6 @@ def _mean_confidence(board):
 
 
 class Pipeline:
-    """State machine: connects detector, reader, search and tracker."""
 
     def __init__(self, words=None, detector=detect_grid, reader=None, tracker=None,
                  async_read=True):
@@ -120,10 +94,8 @@ class Pipeline:
         self.stats = {}
         self.reset()
 
-    # -------------------------------------------------------------- public API
     def reset(self):
-        """Back to SEARCH with nothing remembered (the Reset key)."""
-        self._gen += 1                       # a read still running is thrown away
+        self._gen += 1                       
         self.tracker.reset()
         self.state = State.SEARCH
         self.grid = None
@@ -167,7 +139,7 @@ class Pipeline:
             raw = self.tracker.update(frame)
             if raw.state is not State.TRACK:
                 self._lose()
-                detected = self._try_detect(frame)      # try to get it back right away
+                detected = self._try_detect(frame)      
             else:
                 self._step_tracked(frame)
 
@@ -179,7 +151,6 @@ class Pipeline:
             return None, self._empty_track(detected), []
         return self.grid, self._oriented_track(detected or self._anchor_detect), list(self.matches)
 
-    # ------------------------------------------------------------- state steps
     def _try_detect(self, frame):
         self.stats["full_detects"] += 1
         grid = self.detector(frame)
@@ -199,9 +170,9 @@ class Pipeline:
         return True
 
     def _lose(self):
-        self._gen += 1                           # forget the read in progress
+        self._gen += 1                           
         self._job = None
-        self.kept_votes = self.votes             # to recognize the same paper after a re-lock
+        self.kept_votes = self.votes             
         self.votes = None
         self.matches = []
         self._letters = None
@@ -214,7 +185,7 @@ class Pipeline:
     def _step_tracked(self, frame):
         info = self.tracker.info
         if info.get("coasting"):
-            self._maybe_reanchor(frame, info)         # a sharp frame brings the sheet back at once
+            self._maybe_reanchor(frame, info)         
             info = self.tracker.info
         if self.state is State.LOCK:
             self._stable = self._stable + 1 if self.tracker.stable else 0
@@ -227,7 +198,7 @@ class Pipeline:
         elif self.state is State.TRACK:
             self._replace = self._replace + 1 if info["occluded_fraction"] > REPLACE_OCCLUDED else 0
             if self._replace >= REPLACE_FRAMES:
-                self._lose()                     # a whole new sheet (or the camera is covered)
+                self._lose()                     
                 return
             suspicious = info["occluded_fraction"] > VERIFY_OCCLUDED or info["ncc_mean"] < VERIFY_NCC
             self._suspect = self._suspect + 1 if suspicious and not info["blurry"] else 0
@@ -245,7 +216,6 @@ class Pipeline:
                 self._submit_read(frame)
 
     def _cell_px(self):
-        """Side of one cell in the full frame (the smaller of the two directions)."""
         c = self.tracker.corners()
         return float(min(np.linalg.norm(c[1] - c[0]) / self.tracker.cols,
                          np.linalg.norm(c[3] - c[0]) / self.tracker.rows,
@@ -253,13 +223,9 @@ class Pipeline:
                          np.linalg.norm(c[2] - c[1]) / self.tracker.rows))
 
     def _maybe_reanchor(self, frame, info):
-        """Optical flow drifts a little, and a fast blurry move can push it off.
-        Every REANCHOR_EVERY sharp frames (and right after a blurry stretch) one full
-        detection checks the pose; if it is off by more than REANCHOR_PX the tracker is
-        restarted from the detection. Letters, votes and orientation stay as they are."""
-        coasting = info["coasting"]       # flow failed on a blurry frame: pose is only a guess
+        coasting = info["coasting"]       
         if coasting:
-            self._verify_pose = True      # and the pose that comes after it is not trusted either
+            self._verify_pose = True      
         blurry = info["blurry"] or coasting
         due = self._frame_no - self._last_anchor >= REANCHOR_EVERY or (self._was_blurry and not blurry)
         self._was_blurry = blurry
@@ -280,7 +246,7 @@ class Pipeline:
         rows, cols = self.tracker.rows, self.tracker.cols
         same_size = (grid.rows, grid.cols) == ((rows, cols) if k % 2 == 0 else (cols, rows))
         side = float(np.linalg.norm(tracked[1] - tracked[0]))
-        if not same_size or distances[k] > 0.6 * side:        # a different or misread grid: ignore
+        if not same_size or distances[k] > 0.6 * side:        
             return
         self._verify_pose = False
         if distances[k] < REANCHOR_PX:
@@ -293,9 +259,7 @@ class Pipeline:
         self.tracker.start(frame, aligned)
         self.stats["reanchors"] = self.stats.get("reanchors", 0) + 1
 
-    # ---------------------------------------------------------------- reading
     def _raw_warp(self, frame):
-        """The sheet seen straight, from THIS frame, in the detector's orientation."""
         h, w = self.tracker.rows * CELL_SIZE, self.tracker.cols * CELL_SIZE
         H = np.linalg.inv(self.tracker.H_inv)
         return cv2.warpPerspective(frame.full, H, (w, h), flags=cv2.INTER_LINEAR)
@@ -331,13 +295,13 @@ class Pipeline:
             if self.kept_votes is not None and \
                     (self.kept_votes.rows, self.kept_votes.cols) == (votes.rows, votes.cols) \
                     and self.kept_votes.agreement(board) >= KEEP_AGREEMENT:
-                votes = self.kept_votes            # the same paper came back: keep what we know
+                votes = self.kept_votes            
             self.kept_votes = None
             self.votes = votes
         else:
             skip = np.rot90(skip, self.rot)
             if self.votes.passes and self.votes.agreement(board, skip) < REPLACE_AGREEMENT:
-                self.votes = Votes(self.votes.rows, self.votes.cols)    # different paper
+                self.votes = Votes(self.votes.rows, self.votes.cols)    
                 self._letters = None
                 self.matches = []
                 self.tracker.reset_reference(frame)
@@ -348,7 +312,6 @@ class Pipeline:
             self.state = State.TRACK
 
     def _read_job(self, warp, rot):
-        """Runs on the worker thread. Returns (rotation, board)."""
         if rot is not None:
             return rot, self._read_rotated(warp, rot)
         best_rot, best_board, best_score = 0, None, None
@@ -357,12 +320,11 @@ class Pipeline:
             score = self._orientation_score(board)
             if best_score is None or score > best_score:
                 best_rot, best_board, best_score = k, board, score
-            if 2 * score[0] > len(self.words):          # clear majority: stop reading
+            if 2 * score[0] > len(self.words):          
                 break
         return best_rot, best_board
 
     def _rotation_order(self, warp):
-        """Rotations sorted by the confidence of a small central sample (speed only)."""
         scores = []
         for k in range(4):
             rotated = np.ascontiguousarray(np.rot90(warp, k))
@@ -375,7 +337,6 @@ class Pipeline:
         return sorted(range(4), key=lambda k: -scores[k])
 
     def _orientation_score(self, board):
-        """Compared in order: exact words, uncertain words, mean confidence."""
         found = [m.status for m in search(board, self.words)]
         return (found.count(Status.FOUND), found.count(Status.UNCERTAIN),
                 _mean_confidence(board))
@@ -387,14 +348,12 @@ class Pipeline:
     def _update_matches(self):
         board = self.votes.board()
         letters = board_letters(board)
-        if letters != self._letters:                       # search again only on a real change
+        if letters != self._letters:                       
             self._letters = letters
             self.matches = search(board, self.words)
             self.stats["searches"] += 1
 
-    # ------------------------------------------------------------ orientation
     def _orient(self, frame, rot):
-        """Fix the reading orientation: corners rolled so that TL is the top-left of the text."""
         self.rot = rot
         raw_rows, raw_cols = self.tracker.rows, self.tracker.cols
         rows, cols = (raw_cols, raw_rows) if rot % 2 else (raw_rows, raw_cols)
@@ -404,12 +363,11 @@ class Pipeline:
         H = cv2.getPerspectiveTransform(corners, flat)
         H_inv = np.linalg.inv(H)
         warp = cv2.warpPerspective(frame.full, H, (w, h))
-        # oriented warp -> raw warp, constant for as long as this sheet stays locked
         self.T = np.linalg.inv(self.tracker.H_inv) @ H_inv
         self.grid = GridResult(corners, H, H_inv, warp, rows, cols)
 
     def _oriented_track(self, detected):
-        if self.rot is None or self.T is None:        # LOCK, or READ before the orientation is known
+        if self.rot is None or self.T is None:        
             raw_rows, raw_cols = self.tracker.rows, self.tracker.cols
             return TrackResult(self.state, self.tracker.H_inv, self.tracker.info.get(
                 "reprojection_error", float("inf")), self.tracker.occluded.copy(), detected)
@@ -426,7 +384,6 @@ def board_shape(board):
 
 
 class _Done:
-    """A finished 'future' for the non-threaded mode (used by the tests)."""
 
     def __init__(self, fn, *args):
         self._value = fn(*args)

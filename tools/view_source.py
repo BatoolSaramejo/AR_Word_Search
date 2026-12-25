@@ -1,8 +1,3 @@
-"""Live loop: python -m tools.view_source --source 0 [--mirror] [--ask]
-
-q / Esc: quit   space: pause   s: save snapshot + log it   b: show binary (preprocess)
---ask: after pressing s, type the conditions in the console (Enter keeps the old value).
-"""
 import argparse
 from pathlib import Path
 

@@ -1,7 +1,3 @@
-"""Tries backend / resolution / format combinations and prints real frame rates.
-
-python -m tools.camera_matrix --source 0     (takes about 1-2 minutes)
-"""
 import argparse
 import sys
 import time

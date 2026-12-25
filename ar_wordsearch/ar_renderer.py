@@ -233,7 +233,6 @@ def draw_status_bar(frame, matches, state, fps):
     height, width = output.shape[:2]
 
     font = cv2.FONT_HERSHEY_SIMPLEX
-    # bigger text on big images, which the window shrinks to fit the screen
     ui = max(1.2, width / 1000, height / 800)
 
     def px(value):

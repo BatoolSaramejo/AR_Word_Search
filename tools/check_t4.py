@@ -1,13 +1,3 @@
-"""T4 check: runs the whole pipeline on fake camera videos and measures it.
-
-    python -m tools.check_t4                       # every scenario on the 8x8 sheet
-    python -m tools.check_t4 --sheet grid_16x16_a  # another sheet
-    python -m tools.check_t4 --scenario occlusion --video results/t4_occlusion.mp4
-    python -m tools.check_t4 --realtime            # frames paced at 30 FPS, reading on its thread
-
-Writes results/t4_<sheet>.csv (one row per frame) and results/t4_<sheet>_summary.json.
-Truth comes from tools.synth_scene, which knows the exact grid corners of every frame.
-"""
 import argparse
 import json
 import time
@@ -38,14 +28,14 @@ def ramp(a, b, n, **kw):
     out = []
     for i in range(n):
         t = (i + 1) / n
-        t = t * t * (3 - 2 * t)                      # smoothstep: starts and ends gently
+        t = t * t * (3 - 2 * t)                      
         out.append(dict(pose=blend_pose(a, b, t), **kw))
     return out
 
 
 def scenarios(rows, cols, other_sheet):
-    cover = (rows, cols, rows // 4, rows // 4 + rows // 2, cols // 2, cols)   # 25 % of the cells
-    gone = pose(cx=-6000)                                                     # sheet out of view
+    cover = (rows, cols, rows // 4, rows // 4 + rows // 2, cols // 2, cols)   
+    gone = pose(cx=-6000)                                                     
     return {
         "static": hold(A, 60, noise=2),
         "rot90": hold(pose(angle=90, size=0.72), 50, noise=2),
@@ -67,7 +57,6 @@ def scenarios(rows, cols, other_sheet):
 
 
 def apparent_tilt(corners):
-    """Rough tilt of the sheet in degrees from how much a square looks squeezed."""
     c = np.asarray(corners)
     w = (np.linalg.norm(c[1] - c[0]) + np.linalg.norm(c[2] - c[3])) / 2
     h = (np.linalg.norm(c[3] - c[0]) + np.linalg.norm(c[2] - c[1])) / 2
@@ -212,7 +201,7 @@ def main():
     import csv
     csv_path = RESULTS / f"t4_{args.sheet}.csv"
     json_path = RESULTS / f"t4_{args.sheet}_summary.json"
-    if args.scenario and csv_path.exists() and json_path.exists():     # keep the other scenarios
+    if args.scenario and csv_path.exists() and json_path.exists():     
         with open(csv_path, newline="") as f:
             old_rows = [r for r in csv.DictReader(f) if r["scenario"] != args.scenario]
         with open(json_path) as f:

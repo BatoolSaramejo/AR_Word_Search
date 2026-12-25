@@ -1,18 +1,11 @@
-"""Fake camera frames built from a printed sheet image (used by the tests and check_t4).
-
-A Scene puts a sheet picture on a dark table with any position, rotation, tilt and
-size, then adds the things a real camera does: uneven light, motion blur, noise,
-a hand over some cells. The exact corners of the grid are known for every frame,
-so the tracker's pose can be measured, not just looked at.
-"""
 import cv2
 import numpy as np
 
 from ar_wordsearch.contracts import Frame
 
-FRAME_SIZE = (1280, 720)       # width, height of the fake camera
-DETECT_WIDTH = 640             # width of Frame.small
-SKIN = (120, 150, 205)         # BGR
+FRAME_SIZE = (1280, 720)       
+DETECT_WIDTH = 640             
+SKIN = (120, 150, 205)       
 
 
 def to_frame(image, index=0, detect_width=DETECT_WIDTH):
@@ -23,7 +16,6 @@ def to_frame(image, index=0, detect_width=DETECT_WIDTH):
 
 
 def pose(cx=640, cy=360, size=0.8, angle=0.0, tilt_x=0.0, tilt_y=0.0):
-    """size = height of the page as a share of the frame height."""
     return dict(cx=cx, cy=cy, size=size, angle=angle, tilt_x=tilt_x, tilt_y=tilt_y)
 
 
@@ -45,7 +37,6 @@ class Scene:
         self.table = cv2.merge([table * 0.8, table * 0.9, table]).clip(0, 255).astype(np.uint8)
         self.grid_page = self._find_grid_in_page()      # (4, 2) in page pixels
 
-    # ------------------------------------------------------------------ geometry
     def _find_grid_in_page(self):
         from ar_wordsearch.grid_detector import detect_grid
         p = pose(size=0.95)
@@ -69,26 +60,19 @@ class Scene:
         return place @ rot @ persp @ scale @ to_center
 
     def corners(self, p):
-        """True grid corners (TL, TR, BR, BL of the page layout) in the frame."""
         H = self.page_to_frame(p)
         return cv2.perspectiveTransform(self.grid_page.reshape(1, 4, 2), H).reshape(4, 2)
 
     def cell_polygon(self, p, rows, cols, r0, r1, c0, c1):
-        """Frame polygon around cells rows r0..r1-1, cols c0..c1-1 (grid page axes)."""
         (x0, y0), (x1, _), (_, y1) = self.grid_page[0], self.grid_page[1], self.grid_page[2]
         cw, ch = (x1 - x0) / cols, (y1 - y0) / rows
         quad = np.float64([[x0 + c0 * cw, y0 + r0 * ch], [x0 + c1 * cw, y0 + r0 * ch],
                            [x0 + c1 * cw, y0 + r1 * ch], [x0 + c0 * cw, y0 + r1 * ch]])
         return cv2.perspectiveTransform(quad.reshape(1, 4, 2), self.page_to_frame(p)).reshape(4, 2)
 
-    # ------------------------------------------------------------------- render
     def render(self, p, light=1.0, gradient=0.0, blur=0, blur_angle=0, noise=0.0,
                cover=None, rng=None):
-        """Return (image, covered_polygon_or_None).
-
-        cover = (rows, cols, r0, r1, c0, c1) paints a hand over those cells.
-        blur = motion blur length in px, noise = sigma of the gaussian noise.
-        """
+       
         H = self.page_to_frame(p)
         size = (self.w, self.h)
         page = cv2.warpPerspective(self.page, H, size, flags=cv2.INTER_AREA

@@ -1,9 +1,3 @@
-"""Compare binarization methods under uneven lighting.
-
-python -m tools.compare_thresholds [folder]     (default: data/examples/sheets)
-Writes results/thresholds_comparison.csv and results/thresholds_<sheet>.png
-Reference = Otsu on the clean image. Score = F1 of the ink pixels (1.0 = identical).
-"""
 import csv
 import statistics
 import sys

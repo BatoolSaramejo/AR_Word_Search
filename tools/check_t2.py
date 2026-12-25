@@ -1,4 +1,3 @@
-"""Independent T2 debug tool: run from the project root using python -m tools.check_t2."""
 import argparse
 import csv
 from pathlib import Path

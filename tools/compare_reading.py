@@ -1,10 +1,3 @@
-"""Effect of the denoising filters on LETTER READING accuracy.
-
-    python -m tools.compare_reading
-
-The clean sheet is detected and warped once, the warp is degraded, filtered and read.
-Writes results/reading_accuracy.csv.
-"""
 import csv
 import time
 from pathlib import Path

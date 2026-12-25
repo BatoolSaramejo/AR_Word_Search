@@ -1,8 +1,3 @@
-"""Compare filters on degraded sheets.
-
-python -m tools.compare_filters [folder]        (default: data/examples/sheets)
-Writes results/filters_comparison.csv and results/filters_<sheet>.png
-"""
 import csv
 import statistics
 import sys
@@ -15,7 +10,7 @@ import numpy as np
 from ar_wordsearch.preprocessing import (FILTERS, add_gaussian_noise, add_motion_blur,
                                          add_salt_pepper, psnr, to_gray)
 
-LONG_SIDE = 1280        # camera-like size, so timings are comparable
+LONG_SIDE = 1280        
 REPEATS = 5
 DEGRADATIONS = {
     "gaussian_noise_s15": lambda g: add_gaussian_noise(g, 15),
@@ -54,7 +49,7 @@ def main():
     for path in sorted(p for p in folder.iterdir() if p.suffix.lower() in {".png", ".jpg", ".jpeg"}):
         clean = load_gray(path)
         h, w = clean.shape
-        box = (slice(h // 2 - 60, h // 2 + 60), slice(w // 2 - 90, w // 2 + 90))  # center crop
+        box = (slice(h // 2 - 60, h // 2 + 60), slice(w // 2 - 90, w // 2 + 90))  
         montage = []
         for deg_name, degrade in DEGRADATIONS.items():
             noisy = degrade(clean)

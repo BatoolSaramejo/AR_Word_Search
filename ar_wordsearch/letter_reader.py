@@ -111,14 +111,12 @@ def normalize_character(character):
 
 
 def _from_canvas(canvas):
-    """Binarize a drawn glyph, crop it and normalize it like a real letter."""
     _, canvas = cv2.threshold(canvas, 100, 255, cv2.THRESH_BINARY)
     x, y, width, height = cv2.boundingRect(cv2.findNonZero(canvas))
     return normalize_character(canvas[y:y + height, x:x + width])
 
 
 def drawn_templates():
-    """Extra shapes for sans-serif sheets: the Hershey J and C differ a lot from them."""
     extra = {"J": [], "C": []}
     for thickness in (9, 12, 15):
         for hook in (14, 20, 28):                    # J: stem + small hook below

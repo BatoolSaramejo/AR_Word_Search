@@ -1,4 +1,3 @@
-"""Owner: member 1. FPS, per-stage timing, image statistics, snapshot saving and log."""
 import csv
 import json
 import time
@@ -12,7 +11,6 @@ import numpy as np
 
 
 class StageTimer:
-    """Keeps the last `window` durations of each stage, reports the median in ms."""
 
     def __init__(self, window=60, clock=time.perf_counter):
         self.clock = clock
@@ -35,7 +33,6 @@ class StageTimer:
         return float(np.median(values)) * 1000 if values else 0.0
 
     def fps(self):
-        """Based on the median duration of the whole frame (stage "total")."""
         ms = self.median_ms("total")
         return 1000 / ms if ms > 0 else 0.0
 
@@ -60,15 +57,13 @@ def draw_timings(image, timer, extra=()):
 
 
 def image_stats(image):
-    """Quality numbers of a frame. Compare sharpness only at the same resolution."""
     gray = image if image.ndim == 2 else cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
-    return {"sharpness": float(cv2.Laplacian(gray, cv2.CV_64F).var()),   # low = blurry
+    return {"sharpness": float(cv2.Laplacian(gray, cv2.CV_64F).var()),   
             "brightness": float(gray.mean()),
             "contrast": float(gray.std())}
 
 
 def save_snapshot(image, folder="data/snapshots"):
-    """Save the clean frame as PNG (lossless) and return its path."""
     folder = Path(folder)
     folder.mkdir(parents=True, exist_ok=True)
     path = folder / f"snap_{datetime.now():%Y%m%d_%H%M%S_%f}.png"
@@ -81,7 +76,7 @@ def save_snapshot(image, folder="data/snapshots"):
 
 LOG_COLUMNS = ["file", "time", "width", "height", "rotation_deg", "distance_cm", "light",
                "note", "sharpness", "brightness", "contrast", "preprocess_ms",
-               "ink_fraction", "reading_accuracy"]   # accuracy is filled in later
+               "ink_fraction", "reading_accuracy"]   
 
 
 def append_snapshot_log(row, path="results/snapshots_log.csv"):
@@ -97,8 +92,7 @@ def append_snapshot_log(row, path="results/snapshots_log.csv"):
 
 def record_snapshot(image, conditions=None, folder="data/snapshots",
                     log_path="results/snapshots_log.csv"):
-    """Save the clean frame and one log row with its conditions and measurements."""
-    from .preprocessing import preprocess      # imported here: perf stays light for others
+    from .preprocessing import preprocess      
 
     path = save_snapshot(image, folder)
     start = time.perf_counter()

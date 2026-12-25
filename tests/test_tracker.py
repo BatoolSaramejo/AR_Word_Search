@@ -79,7 +79,7 @@ class TrackerTests(unittest.TestCase):
 
     def test_darker_light_does_not_look_like_a_hand(self):
         tracker = self.start()
-        for i in range(1, 40):                         # the light fades over a second or so
+        for i in range(1, 40):                         
             fade = min(1.0, i / 20)
             image, _ = self.scene.render(A, light=1 - 0.5 * fade, gradient=0.8 * fade, noise=2,
                                          rng=np.random.default_rng(i))
