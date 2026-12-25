@@ -172,8 +172,14 @@ def draw_status_bar(frame, matches, state, fps):
     height, width = output.shape[:2]
 
     font = cv2.FONT_HERSHEY_SIMPLEX
-    font_scale = 0.55
-    thickness = 1
+    # bigger text on big images, which the window shrinks to fit the screen
+    ui = max(1.2, width / 1000, height / 800)
+
+    def px(value):
+        return int(round(value * ui))
+
+    font_scale = 0.55 * ui
+    thickness = max(1, px(1))
 
     
     state_text = getattr(state, "value", str(state)).upper()
@@ -213,26 +219,26 @@ def draw_status_bar(frame, matches, state, fps):
    
     rows = []
     current_row = []
-    x = 12
+    x = px(12)
 
     for item in word_items:
 
         text_width = item[3]
 
         
-        if current_row and x + text_width > width - 12:
+        if current_row and x + text_width > width - px(12):
             rows.append(current_row)
             current_row = []
-            x = 12
+            x = px(12)
 
         current_row.append(item)
-        x += text_width + 22
+        x += text_width + px(22)
 
     if current_row:
         rows.append(current_row)
 
     
-    panel_height = 42 + len(rows) * 27 + 8
+    panel_height = px(42) + len(rows) * px(27) + px(8)
 
     panel_height = min(panel_height, height)
 
@@ -252,7 +258,7 @@ def draw_status_bar(frame, matches, state, fps):
     cv2.putText(
         output,
         header,
-        (12, 25),
+        (px(12), px(25)),
         font,
         font_scale,
         (255, 255, 255),
@@ -260,11 +266,11 @@ def draw_status_bar(frame, matches, state, fps):
         cv2.LINE_AA
     )
 
-    y = 55
+    y = px(55)
 
     for row in rows:
 
-        x = 12
+        x = px(12)
 
         for label, color, missing, text_width in row:
 
@@ -283,16 +289,16 @@ def draw_status_bar(frame, matches, state, fps):
             if missing:
                 cv2.line(
                     output,
-                    (x, y - 5),
-                    (x + text_width, y - 5),
+                    (x, y - px(5)),
+                    (x + text_width, y - px(5)),
                     color,
-                    1,
+                    thickness,
                     cv2.LINE_AA
                 )
 
-            x += text_width + 22
+            x += text_width + px(22)
 
-        y += 27
+        y += px(27)
 
     return output
 

@@ -21,8 +21,15 @@ class VideoSource:
         self._index = 0
         self._capture = None
         self._images = None
+        self._still = None
 
         source = str(source)
+        if Path(source).is_file() and Path(source).suffix.lower() in IMAGE_EXTENSIONS:
+            data = np.fromfile(source, np.uint8)
+            self._still = cv2.imdecode(data, cv2.IMREAD_COLOR) if data.size else None
+            if self._still is None:
+                raise IOError(f"Cannot read image: {source}")
+            return
         if Path(source).is_dir():
             self._images = iter(sorted(p for p in Path(source).iterdir()
                                        if p.suffix.lower() in IMAGE_EXTENSIONS))
@@ -69,6 +76,8 @@ class VideoSource:
         return frame
 
     def _next_image(self):
+        if self._still is not None:          # one picture: repeat it until the user quits
+            return self._still.copy()
         if self._images is None:
             if self._capture is None:
                 return None
@@ -87,6 +96,7 @@ class VideoSource:
         if self._capture is not None:
             self._capture.release()
             self._capture = None
+        self._still = None
         self._images = None if self._images is None else iter(())
 
     def __enter__(self):
